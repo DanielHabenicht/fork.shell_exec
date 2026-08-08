@@ -26,3 +26,35 @@ let data = execution.execute(b"world").await.unwrap();
 
 assert_eq!(b"hello world"[..], data);
 ```
+
+`execute`/`execute_with_envs` only ever return one stream: `stdout` on success, `stderr` on
+failure. For cases where you need both streams regardless of outcome, or want to observe
+output as it's produced (e.g. a long running command), use `execute_full` or `spawn`:
+
+```rust
+use shell_exec::{Execution, Shell, ShellEvent};
+
+fn build() -> Execution {
+    Execution::builder()
+        .shell(Shell::Bash)
+        .cmd(r#"echo out; echo warning 1>&2"#.to_string())
+        .timeout(Duration::from_millis(10000))
+        .build()
+}
+
+// Buffered: wait for completion, get both streams and the exit status.
+let output = build().execute_full(Vec::new()).await.unwrap();
+assert!(output.success);
+assert_eq!(output.stdout, b"out");
+assert_eq!(output.stderr, b"warning\n");
+
+// Streaming: react to output as it arrives, without waiting for completion.
+let mut handle = build().spawn(Vec::new()).await.unwrap();
+while let Some(event) = handle.recv().await {
+    match event {
+        ShellEvent::Stdout(chunk) => { /* ... */ }
+        ShellEvent::Stderr(chunk) => { /* ... */ }
+    }
+}
+let status = handle.wait().await.unwrap();
+```

@@ -1,6 +1,6 @@
 [package]
 name = "shell_exec"
-version = "0.2.1"
+version = "0.3.0"
 authors = ["Caido Labs Inc. <dev@caido.io>"]
 description = "Cross platform library to execute shell scripts"
 repository = "https://github.com/caido/shell_exec"
@@ -23,5 +23,6 @@ tokio = { version = "1", features = [
   "io-util",
   "macros",
   "rt",
+  "sync",
 ] }
 typed-builder = "0.20"
